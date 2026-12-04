@@ -1,44 +1,112 @@
-import { NativeTabs } from "expo-router/native-tabs";
+import { Ionicons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../../context/ThemeContext";
 
 export default function TabLayout() {
   const { isDark } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const activeTint = isDark ? "#D0BCFF" : "#5B1D88";
-  const indicatorBg = isDark ? "#2B223F" : "#EAE2F8";
+  const inactiveTint = isDark ? "#9E95B0" : "#6E657A";
   const barBg = isDark ? "#121212" : "#ffffff";
-  const ripple = isDark ? "#2B223F" : "#EAE2F8";
+  const borderColor = isDark ? "#3A2E54" : "#D8C8F0";
 
   return (
-    <NativeTabs
-      tintColor={activeTint}
-      backgroundColor={barBg}
-      indicatorColor={indicatorBg}
-      rippleColor={ripple}
-      labelStyle={{
-        fontSize: 12,
-        fontWeight: "600",
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: activeTint,
+        tabBarInactiveTintColor: inactiveTint,
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: "600",
+        },
+        tabBarItemStyle: {
+          borderRadius: 50,
+          marginHorizontal: 4,
+          marginVertical: 4,
+        },
+        tabBarStyle: {
+          position: "absolute",
+          bottom: Math.max(insets.bottom, 60),
+          left: 16,
+          right: 16,
+
+          backgroundColor: barBg,
+          borderRadius: 50,
+          borderWidth: 1.5,
+          borderTopWidth: 1.5,
+          borderColor,
+
+          height: 64,
+          paddingHorizontal: 6,
+          paddingTop: 4,
+          paddingBottom: 4,
+
+          elevation: 6,
+          shadowColor: "#000000",
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: isDark ? 0.35 : 0.14,
+          shadowRadius: 8,
+        },
       }}
     >
-      <NativeTabs.Trigger name="home">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
-      </NativeTabs.Trigger>
+      <Tabs.Screen
+        name="home"
+        options={{
+          title: "Home",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? "home" : "home-outline"}
+              size={22}
+              color={String(color)}
+            />
+          ),
+        }}
+      />
 
-      <NativeTabs.Trigger name="wishList">
-        <NativeTabs.Trigger.Label>Wishlist</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="heart.fill" md="favorite" />
-      </NativeTabs.Trigger>
+      <Tabs.Screen
+        name="wishList"
+        options={{
+          title: "Wishlist",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? "heart" : "heart-outline"}
+              size={22}
+              color={String(color)}
+            />
+          ),
+        }}
+      />
 
-      <NativeTabs.Trigger name="orders">
-        <NativeTabs.Trigger.Label>Orders</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="bag.fill" md="shopping_bag" />
-      </NativeTabs.Trigger>
+      <Tabs.Screen
+        name="orders"
+        options={{
+          title: "Orders",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? "bag" : "bag-outline"}
+              size={22}
+              color={String(color)}
+            />
+          ),
+        }}
+      />
 
-      <NativeTabs.Trigger name="profile">
-        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="person.fill" md="person" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: "Profile",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? "person" : "person-outline"}
+              size={22}
+              color={String(color)}
+            />
+          ),
+        }}
+      />
+    </Tabs>
   );
 }

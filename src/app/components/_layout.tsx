@@ -12,6 +12,7 @@ export default function RootLayout() {
         <Stack.Screen name="components/ProductsByTitleScreen" />
         <Stack.Screen name="components/SettingsScreen" />
         <Stack.Screen name="components/register" />
+        <Stack.Screen name="components/checkout" />
       </Stack>
     </ThemeProvider>
   );

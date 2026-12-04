@@ -178,7 +178,12 @@ export default function OrdersScreen() {
 
           <Pressable
             style={[styles.payButton, isDark && styles.payButtonDark]}
-            onPress={() => Alert.alert("Proceeding to payment...")}
+            onPress={() =>
+              router.push({
+                pathname: "/components/checkout",
+                params: { total: totalPrice.toFixed(2) },
+              })
+            }
           >
             <Text style={styles.payButtonText}>Proceed to Payment</Text>
             <MaterialCommunityIcons

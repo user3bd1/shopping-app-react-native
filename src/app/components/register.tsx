@@ -56,7 +56,7 @@ export default function RegisterScreen() {
       userImage: "",
       orders: [],
       wishList: [],
-      orderdOrders: {},
+      orderdOrders: [],
     };
 
     const newLoginCredentials: LoginCredentials = {
