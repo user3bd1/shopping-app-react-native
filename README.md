@@ -1,56 +1,87 @@
-# Welcome to your Expo app 👋
+# Shopping App — React Native
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A cross-platform shopping app built with **React Native, Expo and TypeScript**. The app uses Expo Router file-based navigation, a tab layout with theming, and a payment flow.
 
-## Get started
+<!-- Screenshots / demo GIF: add 3-4 screenshots (home, product detail, cart, payment) in docs/screenshots/ and link them here. -->
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+- Product browsing, including browsing products by title, with a tab-based mobile layout
+- Wishlist and orders tabs
+- Login flow with biometric support (Expo LocalAuthentication)
+- Theme context for consistent light/dark styling
+- Payment page flow
+- Secure storage and local authentication support (Expo SecureStore / LocalAuthentication)
+- Notifications, image picking and vector icons via Expo modules
+- Typed routes with Expo Router
 
-2. Start the app
+## Tech stack
 
-   ```bash
-   npx expo start
-   ```
+- React Native 0.88 · React 19 · TypeScript
+- Expo 58 · Expo Router · Expo Dev Client
+- React Navigation · React Native Paper · Reanimated
+- AsyncStorage · SecureStore
 
-In the output, you'll find options to open the app in a
+## Getting started
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### Prerequisites
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- Node.js (LTS recommended)
+- Expo tooling: `npx expo` (no global install required)
+- Android Studio / Xcode, or the Expo Go app for a quick preview
 
-## Get a fresh project
-
-When you're ready, run:
+### Run locally
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Then open the project in an Android emulator, iOS simulator, development build, or Expo Go from the Expo CLI output.
 
-### Other setup steps
+Useful scripts:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm run android   # run on Android
+npm run ios       # run on iOS
+npm run web       # run on web
+npm run lint      # lint with Expo ESLint
+```
 
-## Learn more
+## Environment variables
 
-To learn more about developing your project with Expo, look at the following resources:
+Copy `.env.example` to `.env` and fill in your own values. Never commit a real `.env` file.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+cp .env.example .env
+```
 
-## Join the community
+| Variable | Purpose |
+| --- | --- |
+| `EXPO_PUBLIC_USERS` | Users API endpoint used by wishlist and orders screens |
+| `EXPO_PUBLIC_PRODUCTSAPI` | Products API endpoint used when browsing products |
+| `EXPO_PUBLIC_LOGININFO` | Login API endpoint used by the sign-in flow |
+| `EXPO_BIOMETRIC_USER_ID_KEY` | Optional key name for the biometric user id (defaults to `biometric`) |
 
-Join our community of developers creating universal apps.
+## Project structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```text
+src/
+  app/          Expo Router routes and screens (components/ for shared UI, including tabs)
+  context/      React context providers (e.g. theme)
+  types/        Shared TypeScript types
+  utils/        Helper utilities
+assets/         Icons, splash and images
+scripts/        Project scripts (e.g. reset-project)
+```
+
+## Roadmap
+
+- [ ] Product search and filtering
+- [ ] Cart persistence and order history
+- [ ] End-to-end payment integration with a real provider in test mode
+- [ ] Unit tests for cart and theme logic
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
