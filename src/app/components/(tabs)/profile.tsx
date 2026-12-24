@@ -161,7 +161,7 @@ export default function ProfileScreen() {
             />
           </Pressable>
 
-          <Pressable style={[styles.menuItem, isDark && styles.menuItemDark]}>
+          <Pressable style={[styles.menuItem, isDark && styles.menuItemDark]} onPress={() => router.push("/components/OrderedOrders")}>
             <View style={styles.menuLeft}>
               <View style={[styles.iconBox, isDark && styles.iconBoxDark]}>
                 <MaterialCommunityIcons

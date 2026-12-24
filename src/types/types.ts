@@ -16,12 +16,6 @@ export interface ProductItem {
   images: string[];
 }
 
-export interface OrderdOrders {
-  id: string;
-  paidAt: string;
-  total: number;
-  orders: ProductItem[];
-}
 
 export interface UserInfo {
   id?: number;
@@ -37,7 +31,7 @@ export interface UserInfo {
   userImage: string;
   orders: ProductItem[];
   wishList: ProductItem[];
-  orderdOrders: OrderdOrders[];
+  orderdOrders: ProductItem[];
 }
 export interface LoginCredentials {
   id?: number;

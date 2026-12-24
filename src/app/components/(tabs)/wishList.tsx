@@ -1,8 +1,8 @@
 import { Product, ProductItem, UserInfo } from "@/types/types";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { router } from "expo-router";
+import { use, useEffect, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -16,43 +16,35 @@ import { useTheme } from "../../../context/ThemeContext";
 export default function WishListScreen() {
   const [wishList, setWishList] = useState<ProductItem[]>([]);
   const { isDark } = useTheme();
+  const [user, setUser] = useState<UserInfo>();
 
-  useFocusEffect(
-    useCallback(() => {
-      const getWishList = async () => {
-        let userId = 0;
-        const getUserId: string | null = await AsyncStorage.getItem("userId");
-        if (getUserId != null) userId = parseInt(getUserId);
+  useEffect(() => {
+    const getWishList = async () => {
+      let userId = 0;
+      const getUserId: string | null = await AsyncStorage.getItem("userId");
+      if (getUserId != null) userId = parseInt(getUserId);
 
-        const usersApi = process.env.EXPO_PUBLIC_USERS;
-        if (!usersApi) return undefined;
-        const res = await fetch(usersApi);
-        const data = await res.json();
-        const allUsers: UserInfo[] = data;
-        const user: UserInfo[] = allUsers.filter((p) => p.id == userId);
-        if (user.length == 0) {
-          Alert.alert("Couldn't fetch user data");
-          router.replace("/");
-        } else {
-          setWishList(user[0].wishList || []);
-        }
-      };
+      const usersApi = process.env.EXPO_PUBLIC_USERS;
+      if (!usersApi) return undefined;
+      const res = await fetch(usersApi);
+      const data = await res.json();
+      const allUsers: UserInfo[] = data;
+      const user: UserInfo[] = allUsers.filter((p) => p.id == userId);
+      if (user.length == 0) {
+        Alert.alert("Couldn't fetch user data");
+        router.replace("/");
+      } else {
+        setUser(user[0])
+        setWishList(user[0].wishList || []);
+      }
+    };
 
-      getWishList();
-    }, []),
-  );
+    getWishList()
+  }, [user])
 
   const addToOrders = async (id: number) => {
-    let userId = 0;
-    const getUserId: string | null = await AsyncStorage.getItem("userId");
-    if (getUserId != null) userId = parseInt(getUserId);
-    const usersApi = process.env.EXPO_PUBLIC_USERS;
-    if (!usersApi) return undefined;
-    const resUser = await fetch(usersApi);
-    const dataUser = await resUser.json();
-    const allUsers: UserInfo[] = dataUser;
-    const user: UserInfo[] = allUsers.filter((p) => p.id == userId);
-    if (user.length == 0) return Alert.alert("Couldn't fetch user data");
+
+    if (!user) return undefined;
 
     const productsApi = process.env.EXPO_PUBLIC_PRODUCTSAPI;
     if (!productsApi) return undefined;
@@ -62,14 +54,14 @@ export default function WishListScreen() {
 
     if (filteredData.length === 0) return;
 
-    const newOrder = [...(user[0].orders || []), filteredData[0]];
+    const newOrder = [...(user.orders || []), filteredData[0]];
     const updatedUserObject = {
-      ...user[0],
+      ...user,
       orders: newOrder,
     };
 
     const updateUserOrders = await fetch(
-      `${process.env.EXPO_PUBLIC_USERS}/${user[0].id}`,
+      `${process.env.EXPO_PUBLIC_USERS}/${user.id}`,
       {
         method: "PUT",
         headers: {
@@ -90,27 +82,17 @@ export default function WishListScreen() {
   };
 
   const deleteFromWishList = async (id: number) => {
-    let userId = 0;
-    const getUserId: string | null = await AsyncStorage.getItem("userId");
-    if (getUserId != null) userId = parseInt(getUserId);
-    const usersApi = process.env.EXPO_PUBLIC_USERS;
-    if (!usersApi) return undefined;
-    const resUser = await fetch(usersApi);
-    const dataUser = await resUser.json();
-    const allUsers: UserInfo[] = dataUser;
-    const user: UserInfo[] = allUsers.filter((p) => p.id == userId);
-    if (user.length == 0) return Alert.alert("Couldn't fetch user data");
-
-    const newWishList: ProductItem[] = user[0].wishList.filter(
+    if (!user) return undefined;
+    const newWishList: ProductItem[] = user.wishList.filter(
       (p) => p.id !== id,
     );
     const updatedUserObject = {
-      ...user[0],
+      ...user,
       wishList: newWishList,
     };
 
     const updateUserWishList = await fetch(
-      `${process.env.EXPO_PUBLIC_USERS}/${user[0].id}`,
+      `${process.env.EXPO_PUBLIC_USERS}/${user.id}`,
       {
         method: "PUT",
         headers: {

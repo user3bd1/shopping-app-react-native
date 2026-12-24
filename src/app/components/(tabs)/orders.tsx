@@ -1,8 +1,8 @@
 import { ProductItem, UserInfo } from "@/types/types";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -17,52 +17,47 @@ import { useTheme } from "../../../context/ThemeContext";
 export default function OrdersScreen() {
   const [orders, setOrders] = useState<ProductItem[]>([]);
   const { isDark } = useTheme();
+  const [user, setUser] = useState<UserInfo>();
 
-  useFocusEffect(
-    useCallback(() => {
-      const getOrders = async () => {
-        let userId = 0;
-        const getUserId: string | null = await AsyncStorage.getItem("userId");
-        if (getUserId != null) userId = parseInt(getUserId);
 
-        const usersApi = process.env.EXPO_PUBLIC_USERS;
-        if (!usersApi) return undefined;
-        const res = await fetch(usersApi);
-        const data = await res.json();
-        const allUsers: UserInfo[] = data;
-        const user: UserInfo[] = allUsers.filter((p) => p.id == userId);
-        if (user.length == 0) {
-          Alert.alert("Couldn't fetch user data");
-          router.replace("/");
-        } else {
-          setOrders(user[0].orders || []);
-        }
-      };
+  useEffect(() => {
 
-      getOrders();
-    }, []),
-  );
+    const getOrders = async () => {
+      let userId = 0;
+      const getUserId: string | null = await AsyncStorage.getItem("userId");
+      if (getUserId != null) userId = parseInt(getUserId);
+
+      const usersApi = process.env.EXPO_PUBLIC_USERS;
+      if (!usersApi) return undefined;
+      const res = await fetch(usersApi);
+      const data = await res.json();
+      const allUsers: UserInfo[] = data;
+      const user: UserInfo[] = allUsers.filter((p) => p.id == userId);
+      if (user.length == 0) {
+        Alert.alert("Couldn't fetch user data");
+        router.replace("/");
+      } else {
+        setUser(user[0])
+        setOrders(user[0].orders || []);
+      }
+    };
+
+    getOrders()
+  }, [user])
+
 
   const deleteFromOrders = async (id: number) => {
-    let userId = 0;
-    const getUserId: string | null = await AsyncStorage.getItem("userId");
-    if (getUserId != null) userId = parseInt(getUserId);
-    const usersApi = process.env.EXPO_PUBLIC_USERS;
-    if (!usersApi) return undefined;
-    const resUser = await fetch(usersApi);
-    const dataUser = await resUser.json();
-    const allUsers: UserInfo[] = dataUser;
-    const user: UserInfo[] = allUsers.filter((p) => p.id == userId);
-    if (user.length == 0) return Alert.alert("Couldn't fetch user data");
 
-    const newOrders: ProductItem[] = user[0].orders.filter((p) => p.id !== id);
+    if (!user) return;
+
+    const newOrders: ProductItem[] = user.orders.filter((p) => p.id !== id);
     const updatedUserObject = {
-      ...user[0],
+      ...user,
       orders: newOrders,
     };
 
     const updateUserOrders = await fetch(
-      `${process.env.EXPO_PUBLIC_USERS}/${user[0].id}`,
+      `${process.env.EXPO_PUBLIC_USERS}/${user.id}`,
       {
         method: "PUT",
         headers: {
@@ -97,6 +92,7 @@ export default function OrdersScreen() {
 
       <FlatList
         data={orders}
+        keyExtractor={(item, index) => `${index}`}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.listContainer,

@@ -1,5 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
-import { OrderdOrders, UserInfo } from "@/types/types";
+import { ProductItem, UserInfo } from "@/types/types";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
@@ -71,34 +71,45 @@ export default function CheckoutScreen() {
     try {
       const usersApi = process.env.EXPO_PUBLIC_USERS;
 
-      const currentOrderdOrders: OrderdOrders[] = Array.isArray(
+      const currentOrderdOrders: ProductItem[] = Array.isArray(
         user?.orderdOrders,
       )
         ? user.orderdOrders
         : [];
 
-      const orderdOrders: OrderdOrders = {
-        id: `ord_${currentOrderdOrders.length}_${Date.now()}`,
-        paidAt: new Date().toISOString(),
-        total: Number(computedTotal),
-        orders: user?.orders || [],
-      };
+      if (!user) return undefined;
+
+      const orderedOrders: ProductItem[] = (user.orders ?? []).map((order) => ({
+        id: order.id,
+        brand: order.brand,
+        category: order.category,
+        description: order.description,
+        title: order.title,
+        dimensions: order.dimensions,
+        price: order.price,
+        weight: order.weight,
+        images: order.images,
+      }));
+
 
       const updatedUser = {
         ...user,
         orders: [],
-        orderdOrders: [...currentOrderdOrders, orderdOrders],
+        orderdOrders: [...currentOrderdOrders, ...orderedOrders],
       };
 
-      console.log(updatedUser);
-
-      const url = `${usersApi}/${user?.id}`;
+      const url = `${usersApi}/${user.id}`;
 
       const res = await fetch(url, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updatedUser),
       });
+
+      if (!res.ok) {
+        const errorText = await res.json();
+        throw new Error(`API ${res.status}: ${errorText || res.statusText}`);
+      }
 
       setProcessing(false);
       Alert.alert(

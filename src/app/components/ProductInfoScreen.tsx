@@ -1,4 +1,4 @@
-import { Product } from "@/types/types";
+import { Product, UserInfo } from "@/types/types";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
@@ -25,6 +25,7 @@ export default function ProductInfoScreen() {
   const [product, setProduct] = useState<Product>();
   const [thema, setThema] = useState<string>("light");
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [user, setUser] = useState<UserInfo>();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -41,23 +42,26 @@ export default function ProductInfoScreen() {
       const productsApi = process.env.EXPO_PUBLIC_PRODUCTSAPI;
       if (!productsApi || !usersApi) return undefined;
 
-      const [productRes, userRes] = await Promise.all([
-        fetch(`${productsApi}/${productId}`),
-        fetch(usersApi),
-      ]);
 
-      const productData = await productRes.json();
-      const usersData = await userRes.json();
-      const currentUser = usersData.find((u: any) => u.id === userId);
+      const resProduct = await fetch(`${productsApi}/${productId}`);
+      const resUsers = await fetch(usersApi);
 
-      if (currentUser && currentUser.wishList) {
-        const foundInWishlist = currentUser.wishList.some(
-          (item: any) => item.id === productId,
-        );
-        setIsWishlisted(foundInWishlist);
+      const productData = await resProduct.json();
+      const userData: UserInfo[] = await resUsers.json();
+
+
+      const currentUser = userData.filter((p) => p.id === userId);
+
+      if (currentUser.length !== 0) {
+        setUser(currentUser[0])
+        setProduct(productData);
       }
 
-      setProduct(productData);
+      else {
+        router.replace("/")
+      }
+
+
     };
 
     fetchData();
@@ -65,19 +69,10 @@ export default function ProductInfoScreen() {
 
   const toggleWishlist = async () => {
     if (!product) return;
-    let userId = 0;
-    const getUserId: string | null = await AsyncStorage.getItem("userId");
-    if (getUserId != null) userId = parseInt(getUserId);
+    if (!user) return;
 
-    const usersApi = process.env.EXPO_PUBLIC_USERS;
-    if (!usersApi) return;
 
-    const resUser = await fetch(usersApi);
-    const dataUser = await resUser.json();
-    const currentUser = dataUser.find((u: any) => u.id === userId);
-    if (!currentUser) return Alert.alert("Couldn't fetch user data");
-
-    let updatedWishlist = currentUser.wishList || [];
+    let updatedWishlist = user.wishList || [];
     if (isWishlisted) {
       updatedWishlist = updatedWishlist.filter(
         (item: any) => item.id !== product.id,
@@ -87,11 +82,11 @@ export default function ProductInfoScreen() {
     }
 
     const updatedUserObject = {
-      ...currentUser,
+      ...user,
       wishList: updatedWishlist,
     };
 
-    const response = await fetch(`${usersApi}/${currentUser.id}`, {
+    const response = await fetch(`${process.env.EXPO_PUBLIC_USERS}/${user.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updatedUserObject),
@@ -111,25 +106,15 @@ export default function ProductInfoScreen() {
 
   const addToOrders = async () => {
     if (!product) return;
-    let userId = 0;
-    const getUserId: string | null = await AsyncStorage.getItem("userId");
-    if (getUserId != null) userId = parseInt(getUserId);
+    if (!user) return;
 
-    const usersApi = process.env.EXPO_PUBLIC_USERS;
-    if (!usersApi) return;
-
-    const resUser = await fetch(usersApi);
-    const dataUser = await resUser.json();
-    const currentUser = dataUser.find((u: any) => u.id === userId);
-    if (!currentUser) return Alert.alert("Couldn't fetch user data");
-
-    const updatedOrders = [...(currentUser.orders || []), product];
+    const updatedOrders = [...(user.orders || []), product];
     const updatedUserObject = {
-      ...currentUser,
+      ...user,
       orders: updatedOrders,
     };
 
-    const response = await fetch(`${usersApi}/${currentUser.id}`, {
+    const response = await fetch(`${process.env.EXPO_PUBLIC_USERS}/${user.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updatedUserObject),
@@ -199,7 +184,7 @@ export default function ProductInfoScreen() {
             onMomentumScrollEnd={(event) => {
               const slideIndex = Math.round(
                 event.nativeEvent.contentOffset.x /
-                  event.nativeEvent.layoutMeasurement.width,
+                event.nativeEvent.layoutMeasurement.width,
               );
               setActiveImageIndex(slideIndex);
             }}
@@ -220,7 +205,7 @@ export default function ProductInfoScreen() {
                   styles.dot,
                   isDark && styles.dotDark,
                   activeImageIndex === i &&
-                    (isDark ? styles.activeDotDark : styles.activeDot),
+                  (isDark ? styles.activeDotDark : styles.activeDot),
                 ]}
               />
             ))}
