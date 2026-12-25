@@ -2,13 +2,23 @@ import { AppNotification } from "@/types/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 
-const STORAGE_KEY = "@app_notifications";
-const UNREAD_KEY = "@app_notifications_unread";
+const STORAGE_PREFIX = "@app_notifications";
+const UNREAD_PREFIX = "@app_notifications_unread";
+
+function getStorageKeys(userId: number) {
+  const safeId = encodeURIComponent(userId);
+  return {
+    storageKey: `${STORAGE_PREFIX}:${safeId}`,
+    unreadKey: `${UNREAD_PREFIX}:${safeId}`,
+  };
+}
 
 export async function saveNotificationToHistory(
+  userId: number,
   notif: AppNotification,
 ): Promise<AppNotification[]> {
-  const existingRaw = await AsyncStorage.getItem(STORAGE_KEY);
+  const { storageKey, unreadKey } = getStorageKeys(userId);
+  const existingRaw = await AsyncStorage.getItem(storageKey);
   const existing: AppNotification[] = existingRaw
     ? JSON.parse(existingRaw)
     : [];
@@ -18,18 +28,19 @@ export async function saveNotificationToHistory(
   }
 
   const updated = [notif, ...existing];
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  await AsyncStorage.setItem(UNREAD_KEY, "true");
+  await AsyncStorage.setItem(storageKey, JSON.stringify(updated));
+  await AsyncStorage.setItem(unreadKey, "true");
   return updated;
 }
 
-export async function getStoredNotifications(): Promise<{
+export async function getStoredNotifications(userId: number): Promise<{
   notifications: AppNotification[];
   hasUnread: boolean;
 }> {
+  const { storageKey, unreadKey } = getStorageKeys(userId);
   const [raw, unreadRaw] = await Promise.all([
-    AsyncStorage.getItem(STORAGE_KEY),
-    AsyncStorage.getItem(UNREAD_KEY),
+    AsyncStorage.getItem(storageKey),
+    AsyncStorage.getItem(unreadKey),
   ]);
   return {
     notifications: raw ? JSON.parse(raw) : [],
@@ -37,11 +48,18 @@ export async function getStoredNotifications(): Promise<{
   };
 }
 
-export async function markNotificationsAsRead(): Promise<void> {
-  await AsyncStorage.setItem(UNREAD_KEY, "false");
+export async function markNotificationsAsRead(userId: number): Promise<void> {
+  const { unreadKey } = getStorageKeys(userId);
+  await AsyncStorage.setItem(unreadKey, "false");
+}
+
+export async function clearUserNotifications(userId: number): Promise<void> {
+  const { storageKey, unreadKey } = getStorageKeys(userId);
+  await AsyncStorage.multiRemove([storageKey, unreadKey]);
 }
 
 export async function triggerLocalNotification(
+  userId: number,
   title: string,
   body: string,
 ): Promise<void> {
@@ -53,7 +71,7 @@ export async function triggerLocalNotification(
     trigger: null,
   });
 
-  await saveNotificationToHistory({
+  await saveNotificationToHistory(userId, {
     id: identifier,
     title,
     body,

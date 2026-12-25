@@ -1,5 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
-import { ProductItem, UserInfo } from "@/types/types";
+import { ProductItem, OrderdOrders, UserInfo } from "@/types/types";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
@@ -67,61 +67,74 @@ export default function CheckoutScreen() {
 
   const handleFakeStripePayment = async () => {
     await new Promise((resolve) => setTimeout(resolve, 1800));
+    if (!user) return undefined;
 
     try {
-      const usersApi = process.env.EXPO_PUBLIC_USERS;
 
-      const currentOrderdOrders: ProductItem[] = Array.isArray(
-        user?.orderdOrders,
-      )
-        ? user.orderdOrders
-        : [];
+      if (user.cardNum.length === 0) Alert.alert("You have to add a card to order")
+      else {
 
-      if (!user) return undefined;
+        const usersApi = process.env.EXPO_PUBLIC_USERS;
 
-      const orderedOrders: ProductItem[] = (user.orders ?? []).map((order) => ({
-        id: order.id,
-        brand: order.brand,
-        category: order.category,
-        description: order.description,
-        title: order.title,
-        dimensions: order.dimensions,
-        price: order.price,
-        weight: order.weight,
-        images: order.images,
-      }));
+        const currentOrderdOrders: OrderdOrders[] = Array.isArray(
+          user?.orderdOrders,
+        )
+          ? user.orderdOrders
+          : [];
 
 
-      const updatedUser = {
-        ...user,
-        orders: [],
-        orderdOrders: [...currentOrderdOrders, ...orderedOrders],
-      };
 
-      const url = `${usersApi}/${user.id}`;
+        const orderedOrders: ProductItem[] = (user.orders ?? []).map((order) => ({
+          id: order.id,
+          brand: order.brand,
+          category: order.category,
+          description: order.description,
+          title: order.title,
+          dimensions: order.dimensions,
+          price: order.price,
+          weight: order.weight,
+          images: order.images,
+        }));
 
-      const res = await fetch(url, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedUser),
-      });
+        const orderedOrdersList: OrderdOrders = {
+          id: user.orderdOrders.length + 1,
+          orderDate: new Date,
+          orderedOrders: orderedOrders
+        }
 
-      if (!res.ok) {
-        const errorText = await res.json();
-        throw new Error(`API ${res.status}: ${errorText || res.statusText}`);
+
+        const updatedUser = {
+          ...user,
+          orders: [],
+          orderdOrders: [...currentOrderdOrders, orderedOrdersList],
+        };
+
+        const url = `${usersApi}/${user.id}`;
+
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updatedUser),
+        });
+
+        if (!res.ok) {
+          const errorText = await res.json();
+          throw new Error(`API ${res.status}: ${errorText || res.statusText}`);
+        }
+
+        setProcessing(false);
+        Alert.alert(
+          "Payment Successful",
+          `Charged ${computedTotal} € on card ending in ${user?.cardNum.slice(-4)}.`,
+          [
+            {
+              text: "Done",
+              onPress: () => router.replace("/components/(tabs)/home"),
+            },
+          ],
+        );
       }
 
-      setProcessing(false);
-      Alert.alert(
-        "Payment Successful",
-        `Charged ${computedTotal} € on card ending in ${user?.cardNum.slice(-4)}.`,
-        [
-          {
-            text: "Done",
-            onPress: () => router.replace("/components/(tabs)/home"),
-          },
-        ],
-      );
     } catch (err: any) {
       console.error("Finalize order error:", err);
       Alert.alert(

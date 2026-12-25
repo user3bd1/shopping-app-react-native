@@ -47,6 +47,28 @@ export default function HomeScreen() {
   const [modalVisible, setModalVisible] = useState(false);
 
   useEffect(() => {
+    let active = true;
+
+    const fetchUserData = async () => {
+      let userId = 0;
+      const getUserId: string | null = await AsyncStorage.getItem("userId");
+      if (getUserId != null) userId = parseInt(getUserId, 10);
+
+      const usersApi = process.env.EXPO_PUBLIC_USERS;
+      if (!usersApi) return;
+      const res = await fetch(usersApi);
+      const allUsers: UserInfo[] = await res.json();
+      const foundUser = allUsers.find((p) => p.id === userId);
+
+      if (!active) return;
+      if (!foundUser) {
+        Alert.alert("Couldn't fetch user data");
+        router.replace("/");
+      } else {
+        setUser(foundUser);
+      }
+    };
+
     const fetchProducts = async () => {
       const productsApi = process.env.EXPO_PUBLIC_PRODUCTSAPI;
       if (!productsApi) return;
@@ -54,97 +76,94 @@ export default function HomeScreen() {
       const data: Product[] = await res.json();
       const filteredData = data.filter((p) => Number(p.rating) >= 4);
 
+      if (!active) return;
       setFilterdProducts(filteredData);
       setLoading(false);
     };
 
-    async function requestPermissions() {
-      const { status } = await Notifications.requestPermissionsAsync();
-      if (status !== "granted") {
-        alert("Permission for notifications was denied!");
-      }
-    }
-
+    fetchUserData();
     fetchProducts();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) return;
+
+    let active = true;
+
+    const loadNotifications = async () => {
+      const stored = await getStoredNotifications(userId);
+      if (!active) return;
+
+      setNotifications(stored.notifications);
+      setHasUnread(stored.hasUnread);
+
+      const presented = await Notifications.getPresentedNotificationsAsync();
+      let currentList = stored.notifications;
+      let anyNew = false;
+
+      for (const item of presented) {
+        const mapped: AppNotification = {
+          id: item.request.identifier,
+          title: item.request.content.title || "New Notification",
+          body: item.request.content.body || "",
+          time: new Date(item.date).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        };
+        if (!currentList.some((n) => n.id === mapped.id)) {
+          currentList = await saveNotificationToHistory(userId, mapped);
+          anyNew = true;
+        }
+      }
+
+      if (active && anyNew) {
+        setNotifications(currentList);
+        setHasUnread(true);
+      }
+    };
+
+    const requestPermissions = async () => {
+      const { status } = await Notifications.requestPermissionsAsync();
+      if (status !== "granted" && active) {
+        Alert.alert("Permission for notifications was denied!");
+      }
+    };
+
+    loadNotifications();
     requestPermissions();
 
     const subscription = Notifications.addNotificationReceivedListener(
       async (notification) => {
         const newNotif: AppNotification = {
           id: notification.request.identifier,
-          title: "New Notification",
-          body: notification.request.content.body || "",
+          title: notification.request.content.title ?? "New Notification",
+          body: notification.request.content.body ?? "",
           time: new Date().toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
           }),
         };
 
-        const updated = await saveNotificationToHistory(newNotif);
+        const updated = await saveNotificationToHistory(userId, newNotif);
+        if (!active) return;
         setNotifications(updated);
         setHasUnread(true);
       },
     );
 
-    return () => subscription.remove();
-  }, []);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [user?.id]);
 
-  useFocusEffect(
-    useCallback(() => {
-      const fetchUserData = async () => {
-        let userId = 0;
-        const getUserId: string | null = await AsyncStorage.getItem("userId");
-        if (getUserId != null) userId = parseInt(getUserId);
 
-        const usersApi = process.env.EXPO_PUBLIC_USERS;
-        if (!usersApi) return;
-        const res = await fetch(usersApi);
-        const allUsers: UserInfo[] = await res.json();
-        const foundUser = allUsers.find((p) => p.id === userId);
-
-        if (!foundUser) {
-          Alert.alert("Couldn't fetch user data");
-          router.replace("/");
-        } else {
-          setUser(foundUser);
-        }
-      };
-
-      const loadNotifications = async () => {
-        const stored = await getStoredNotifications();
-        setNotifications(stored.notifications);
-        setHasUnread(stored.hasUnread);
-
-        const presented = await Notifications.getPresentedNotificationsAsync();
-        let currentList = stored.notifications;
-        let anyNew = false;
-
-        for (const item of presented) {
-          const mapped: AppNotification = {
-            id: item.request.identifier,
-            title: item.request.content.title || "New Notification",
-            body: item.request.content.body || "",
-            time: new Date(item.date).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          };
-          if (!currentList.some((n) => n.id === mapped.id)) {
-            currentList = await saveNotificationToHistory(mapped);
-            anyNew = true;
-          }
-        }
-
-        if (anyNew) {
-          setNotifications(currentList);
-          setHasUnread(true);
-        }
-      };
-
-      fetchUserData();
-      loadNotifications();
-    }, []),
-  );
 
   const addToWishList = async (id: number) => {
     if (!user) return;
@@ -229,9 +248,10 @@ export default function HomeScreen() {
   };
 
   const handleBellPress = async () => {
+    if (!user) return
     setModalVisible(true);
     setHasUnread(false);
-    await markNotificationsAsRead();
+    await markNotificationsAsRead(user.id!);
   };
 
   return (

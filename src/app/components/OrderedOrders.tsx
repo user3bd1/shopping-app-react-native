@@ -1,12 +1,14 @@
-import { ProductItem, UserInfo } from "@/types/types";
+import { OrderdOrders, ProductItem, UserInfo } from "@/types/types";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Print from "expo-print";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     Alert,
     FlatList,
     Image,
+    Platform,
     Pressable,
     StyleSheet,
     Text,
@@ -14,49 +16,43 @@ import {
 } from "react-native";
 import { useTheme } from "@/context/ThemeContext";
 
-
-
 export default function OrderedHistoryScreen() {
     const { isDark } = useTheme();
     const [user, setUser] = useState<UserInfo>();
-    const [orderedItems, setOrderedItems] = useState<ProductItem[]>();
-
-
+    const [orderedItems, setOrderedItems] = useState<OrderdOrders[]>();
+    const [selectedPrinter, setSelectedPrinter] = useState<Print.Printer | undefined>();
 
     useEffect(() => {
         const getCurrentUser = async () => {
             let userId = 0;
             const getUserId: string | null = await AsyncStorage.getItem("userId");
-            if (getUserId != null) userId = parseInt(getUserId);
+            if (getUserId != null) userId = parseInt(getUserId, 10);
 
             const usersApi = process.env.EXPO_PUBLIC_USERS;
             if (!usersApi) return null;
 
             const res = await fetch(usersApi);
             const data: UserInfo[] = await res.json();
-            const user = data.filter((p) => p.id == userId);
+            const matched = data.filter((p) => p.id == userId);
 
-            setUser(user[0]);
-            setOrderedItems(user[0].orderdOrders)
-
-            if (!user) {
+            if (!matched[0]) {
                 Alert.alert("Couldn't fetch user data");
                 router.replace("/");
                 return null;
             }
 
-
+            setUser(matched[0]);
+            setOrderedItems(matched[0].orderdOrders);
         };
 
-        getCurrentUser()
-    }, [user])
+        getCurrentUser();
+    }, []);
 
-    const deleteFromOrderedHistory = async (id: number) => {
-
+    const deleteFromOrderedHistory = async (orderId: number) => {
         if (!user) return undefined;
 
         const currentOrdered = user.orderdOrders ?? [];
-        const updatedOrdered = currentOrdered.filter((p) => p.id !== id);
+        const updatedOrdered = currentOrdered.filter((p) => p.id !== orderId);
 
         const updatedUserObject: UserInfo = {
             ...user,
@@ -74,13 +70,13 @@ export default function OrderedHistoryScreen() {
         if (!res.ok) {
             Alert.alert("Failed to update database");
         } else {
-
-            Alert.alert("Item removed from your order history");
+            setUser(updatedUserObject);
+            setOrderedItems(updatedOrdered);
+            Alert.alert("Order removed from your order history");
         }
     };
 
     const reorderItem = async (item: ProductItem) => {
-
         if (!user) return undefined;
 
         const updatedOrders = [...(user.orders ?? []), item];
@@ -100,14 +96,82 @@ export default function OrderedHistoryScreen() {
         if (!res.ok) {
             Alert.alert("Failed to add item to active orders");
         } else {
+            setUser(updatedUserObject);
             Alert.alert("Added back to My Orders");
         }
     };
 
-    const totalSpent = orderedItems?.reduce(
-        (sum, item) => sum + (item.price || 0),
-        0,
-    );
+    const buildBonHtml = (order: OrderdOrders, formattedDate: string) => {
+        const orderItems = order.orderedOrders ?? [];
+        const orderTotal = orderItems.reduce(
+            (sum, item) => sum + (item.price || 0),
+            0,
+        );
+
+        return `
+            <html>
+                <head>
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+                </head>
+                <body style="font-family: Helvetica Neue, Arial, sans-serif; padding: 24px;">
+                    <h2>Order Bon #${order.id}</h2>
+                    <p>Date: ${formattedDate}</p>
+                    <table border="1" cellspacing="0" cellpadding="8" width="100%">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Brand</th>
+                                <th>Description</th>
+                                <th>Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${orderItems
+                .map(
+                    (item) => `
+                                        <tr>
+                                            <td>${item.title}</td>
+                                            <td>${item.brand ?? ""}</td>
+                                            <td>${item.description ?? ""}</td>
+                                            <td>${(item.price || 0).toFixed(2)} €</td>
+                                        </tr>
+                                    `,
+                )
+                .join("")}
+                        </tbody>
+                    </table>
+                    <h3>Total: ${orderTotal.toFixed(2)} €</h3>
+                </body>
+            </html>
+        `;
+    };
+
+    const printBon = async (order: OrderdOrders, formattedDate: string) => {
+        const html = buildBonHtml(order, formattedDate);
+
+        await Print.printAsync({
+            html,
+            printerUrl: selectedPrinter?.url,
+        });
+    };
+
+
+
+    const selectPrinter = async () => {
+        const printer = await Print.selectPrinterAsync();
+        setSelectedPrinter(printer);
+    };
+
+    const totalSpent =
+        orderedItems?.reduce(
+            (sum, order) =>
+                sum +
+                (order.orderedOrders ?? []).reduce(
+                    (itemSum, item) => itemSum + (item.price || 0),
+                    0,
+                ),
+            0,
+        ) ?? 0;
 
     if (!orderedItems) return undefined;
 
@@ -118,13 +182,13 @@ export default function OrderedHistoryScreen() {
                     Ordered History
                 </Text>
                 <Text style={[styles.itemCount, isDark && styles.itemCountDark]}>
-                    {orderedItems?.length} {orderedItems?.length === 1 ? "order" : "orders"}
+                    {orderedItems.length} {orderedItems.length === 1 ? "order" : "orders"}
                 </Text>
             </View>
 
             <FlatList
                 data={orderedItems}
-                keyExtractor={(item, index) => `${index}`}
+                keyExtractor={(item, index) => `${item.id ?? index}`}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={[
                     styles.listContainer,
@@ -144,82 +208,141 @@ export default function OrderedHistoryScreen() {
                         </Text>
                     </View>
                 }
-                renderItem={({ item: p }) => (
-                    <View style={[styles.card, isDark && styles.cardDark]}>
-                        <View style={styles.orderTopRow}>
-                            <Text
-                                style={[styles.orderIdText, isDark && styles.orderIdTextDark]}
-                            >
-                                Order #{p.id}
-                            </Text>
-                            <View style={styles.actionsRow}>
-                                <Pressable
-                                    onPress={() => reorderItem(p)}
-                                    style={[styles.reorderChip, isDark && styles.reorderChipDark]}
-                                >
-                                    <MaterialCommunityIcons
-                                        name="repeat"
-                                        size={15}
-                                        color={isDark ? "#D0BCFF" : "#5B1D88"}
-                                    />
+                renderItem={({ item: p }) => {
+                    const parsedDate = p.orderDate ? new Date(p.orderDate) : null;
+                    const formattedDate =
+                        parsedDate && !Number.isNaN(parsedDate.getTime())
+                            ? parsedDate.toLocaleDateString()
+                            : "Unknown date";
+
+                    return (
+                        <View style={[styles.card, isDark && styles.cardDark]}>
+                            <View style={styles.orderTopRow}>
+                                <View>
                                     <Text
                                         style={[
-                                            styles.reorderText,
-                                            isDark && styles.reorderTextDark,
+                                            styles.dateHeader,
+                                            isDark && styles.dateHeaderDark,
                                         ]}
                                     >
-                                        Order Again
+                                        OrderDate: {formattedDate}
                                     </Text>
-                                </Pressable>
+                                    <Text
+                                        style={[
+                                            styles.orderIdText,
+                                            isDark && styles.orderIdTextDark,
+                                        ]}
+                                    >
+                                        Orders #{p.id}
+                                    </Text>
+                                </View>
+
                                 <MaterialCommunityIcons
                                     name="trash-can-outline"
                                     color="#FF3B30"
                                     size={22}
-                                    onPress={() => p.id != null && deleteFromOrderedHistory(p.id)}
+                                    onPress={() =>
+                                        p.id != null && deleteFromOrderedHistory(p.id)
+                                    }
                                 />
                             </View>
-                        </View>
 
-                        <View style={[styles.divider, isDark && styles.dividerDark]} />
+                            <View style={[styles.divider, isDark && styles.dividerDark]} />
 
-                        <View style={styles.productRow}>
-                            <Image
-                                source={{
-                                    uri:
-                                        p.images && p.images[0]
-                                            ? p.images[0]
-                                            : "https://via.placeholder.com/100",
-                                }}
-                                style={[styles.image, isDark && styles.imageDark]}
-                                resizeMode="contain"
-                            />
+                            {(p.orderedOrders ?? []).map((item, idx) => (
+                                <View
+                                    key={`${item.id ?? "prod"}-${idx}`}
+                                    style={styles.productBlock}
+                                >
+                                    <View style={styles.actionsRow}>
+                                        <Pressable
+                                            onPress={() => reorderItem(item)}
+                                            style={[
+                                                styles.reorderChip,
+                                                isDark && styles.reorderChipDark,
+                                            ]}
+                                        >
+                                            <MaterialCommunityIcons
+                                                name="repeat"
+                                                size={15}
+                                                color={isDark ? "#D0BCFF" : "#5B1D88"}
+                                            />
+                                            <Text
+                                                style={[
+                                                    styles.reorderText,
+                                                    isDark && styles.reorderTextDark,
+                                                ]}
+                                            >
+                                                Order Again
+                                            </Text>
+                                        </Pressable>
+                                    </View>
 
-                            <View style={styles.detailsContainer}>
-                                <Text style={styles.brandText}>{p.brand}</Text>
-                                <Text
-                                    style={[styles.titleText, isDark && styles.titleTextDark]}
-                                    numberOfLines={1}
-                                >
-                                    {p.title}
-                                </Text>
-                                <Text
-                                    style={[
-                                        styles.descriptionText,
-                                        isDark && styles.descriptionTextDark,
-                                    ]}
-                                    numberOfLines={2}
-                                >
-                                    {p.description}
-                                </Text>
-                                <Text
-                                    style={[styles.priceText, isDark && styles.priceTextDark]}
-                                >
-                                    {p.price} €
-                                </Text>
+                                    <View style={styles.productRow}>
+                                        <Image
+                                            source={{
+                                                uri:
+                                                    item.images && item.images[0]
+                                                        ? item.images[0]
+                                                        : "https://via.placeholder.com/100",
+                                            }}
+                                            style={[styles.image, isDark && styles.imageDark]}
+                                            resizeMode="contain"
+                                        />
+
+                                        <View style={styles.detailsContainer}>
+                                            <Text style={styles.brandText}>{item.brand}</Text>
+                                            <Text
+                                                style={[
+                                                    styles.titleText,
+                                                    isDark && styles.titleTextDark,
+                                                ]}
+                                                numberOfLines={1}
+                                            >
+                                                {item.title}
+                                            </Text>
+                                            <Text
+                                                style={[
+                                                    styles.descriptionText,
+                                                    isDark && styles.descriptionTextDark,
+                                                ]}
+                                                numberOfLines={2}
+                                            >
+                                                {item.description}
+                                            </Text>
+                                            <Text
+                                                style={[
+                                                    styles.priceText,
+                                                    isDark && styles.priceTextDark,
+                                                ]}
+                                            >
+                                                {item.price} €
+                                            </Text>
+                                        </View>
+                                    </View>
+                                </View>
+                            ))}
+
+                            <View style={styles.printActionsRow}>
+                                <Pressable onPress={() => printBon(p, formattedDate)}>
+                                    <Text style={[styles.printLink, isDark && styles.printLinkDark]}>
+                                        Print bon
+                                    </Text>
+                                </Pressable>
+
+                                {Platform.OS === "ios" && (
+                                    <Pressable onPress={selectPrinter}>
+                                        <Text style={[styles.printLink, isDark && styles.printLinkDark]}>
+                                            {selectedPrinter
+                                                ? `Printer: ${selectedPrinter.name}`
+                                                : "Select printer"}
+                                        </Text>
+                                    </Pressable>
+                                )}
                             </View>
                         </View>
-                    </View>
-                )}
+                    );
+                }}
             />
 
             {orderedItems.length > 0 && (
@@ -234,7 +357,7 @@ export default function OrderedHistoryScreen() {
                             Total Ordered
                         </Text>
                         <Text style={[styles.totalPrice, isDark && styles.totalPriceDark]}>
-                            {totalSpent?.toFixed(2)} €
+                            {totalSpent.toFixed(2)} €
                         </Text>
                     </View>
                 </View>
@@ -303,10 +426,19 @@ const styles = StyleSheet.create({
         backgroundColor: "#1E1E22",
         borderColor: "#2C2C30",
     },
+    dateHeader: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: "#5B1D88",
+        marginBottom: 2,
+    },
+    dateHeaderDark: {
+        color: "#D0BCFF",
+    },
     orderTopRow: {
         flexDirection: "row",
         justifyContent: "space-between",
-        alignItems: "center",
+        alignItems: "flex-start",
         marginBottom: 10,
     },
     orderIdText: {
@@ -317,10 +449,15 @@ const styles = StyleSheet.create({
     orderIdTextDark: {
         color: "#D0BCFF",
     },
+    productBlock: {
+        marginBottom: 12,
+    },
     actionsRow: {
         flexDirection: "row",
+        justifyContent: "flex-end",
         alignItems: "center",
         gap: 12,
+        marginBottom: 8,
     },
     reorderChip: {
         flexDirection: "row",
@@ -436,5 +573,22 @@ const styles = StyleSheet.create({
     },
     totalPriceDark: {
         color: "#F4F4F4",
+    },
+    printActionsRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: 16,
+        marginTop: 8,
+    },
+    printLink: {
+        fontSize: 14,
+        fontWeight: "700",
+        color: "#5B1D88",
+        textDecorationLine: "underline",
+        textAlign: "center",
+    },
+    printLinkDark: {
+        color: "#D0BCFF",
     },
 });
