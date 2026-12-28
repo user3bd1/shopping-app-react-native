@@ -16,10 +16,10 @@ export interface ProductItem {
   images: string[];
 }
 
-interface OrderdOrders {
-  id:Number,
+export interface OrderdOrders {
+  id:number,
   orderDate:Date,
-  orderdOrders:ProductItem[]
+  orderedOrders:ProductItem[]
 }
 
 

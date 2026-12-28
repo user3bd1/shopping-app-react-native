@@ -51,11 +51,11 @@ export default function LoginScreen() {
     setVisibility(!visibility);
   };
 
-  const completeLogin = async (userId: string | number) => {
+  const completeLogin = async (userId: number) => {
     await AsyncStorage.setItem("userId", `${userId}`);
     await SecureStore.setItemAsync(userKeyId, `${userId}`);
     setCanUseBiometrics(true);
-    triggerLocalNotification("Log In", "You have logged In successfully");
+    triggerLocalNotification(userId, "Log In", "You have logged In successfully");
     router.replace("/components/home");
   };
 
@@ -96,7 +96,7 @@ export default function LoginScreen() {
       return;
     }
 
-    const savedUserId = await SecureStore.getItemAsync(userKeyId);
+    const savedUserId: string | null = await AsyncStorage.getItem("userId");
     if (!savedUserId) {
       Alert.alert(
         "Password sign-in required",
@@ -105,8 +105,11 @@ export default function LoginScreen() {
       return;
     }
 
-    await AsyncStorage.setItem("userId", savedUserId);
-    triggerLocalNotification("Log In", "You have logged In successfully");
+
+    const userId: number = Number(savedUserId);
+
+
+    triggerLocalNotification(userId, "Log In", "You have logged In successfully");
     router.replace("/components/home");
   };
 
