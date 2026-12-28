@@ -206,17 +206,22 @@ export default function LoginScreen() {
                 </View>
               </View>
 
-              <Pressable style={styles.forgotContainer}>
+              {
+                /**
+                 * 
+                 * <Pressable style={styles.forgotContainer}>
                 <Text
                   style={[styles.forgotText, isDark && styles.forgotTextDark]}
                 >
                   Forgot password?
                 </Text>
               </Pressable>
+                 */
+              }
 
               <Pressable
                 style={[styles.loginButton, isDark && styles.loginButtonDark]}
-                onPress={logIn}
+                onPress={() => logIn()}
               >
                 <Text style={styles.loginButtonText}>Log In</Text>
               </Pressable>

@@ -92,7 +92,7 @@ export default function ProfileScreen() {
   };
 
   const logOut = async () => {
-    await AsyncStorage.removeItem("userId");
+    {/**await AsyncStorage.removeItem("userId"); */ }
     Alert.alert("You have been logged out");
     router.replace("/");
   };
