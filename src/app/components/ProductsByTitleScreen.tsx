@@ -14,7 +14,7 @@ import {
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 
-import NavList from "./nav";
+
 
 import { Product, ProductItem, UserInfo } from "@/types/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -258,7 +258,7 @@ export default function ProductsByTitleScreen() {
         </View>
       )}
 
-      <NavList />
+
     </View>
   );
 }
