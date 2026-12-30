@@ -42,12 +42,13 @@ export default function ProductsByTitleScreen() {
       const productsApi = process.env.EXPO_PUBLIC_PRODUCTSAPI;
       if (!usersApi || !productsApi) return undefined;
 
-      const [userRes, productRes] = await Promise.all([
-        fetch(usersApi),
-        fetch(productsApi),
-      ]);
 
-      const allUsers: UserInfo[] = await userRes.json();
+      const userdata = await fetch(usersApi)
+      const productsdata = await fetch(productsApi)
+
+
+
+      const allUsers: UserInfo[] = await userdata.json();
       const foundUser = allUsers.find((p) => p.id === userId);
 
       if (!foundUser) {
@@ -57,7 +58,7 @@ export default function ProductsByTitleScreen() {
         setUser(foundUser);
       }
 
-      const data: Product[] = await productRes.json();
+      const data: Product[] = await productsdata.json();
       const searchName = params.name ? params.name.toLowerCase() : "";
       const filteredData = data.filter((p) =>
         p.title.toLowerCase().includes(searchName),

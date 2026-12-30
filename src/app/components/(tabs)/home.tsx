@@ -21,8 +21,7 @@ import {
 } from "@/utils/notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
-import { Link, router, useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { Link, router } from "expo-router";
 import { useTheme } from "../../../context/ThemeContext";
 
 Notifications.setNotificationHandler({
@@ -47,7 +46,7 @@ export default function HomeScreen() {
   const [modalVisible, setModalVisible] = useState(false);
 
   useEffect(() => {
-    let active = true;
+
 
     const fetchUserData = async () => {
       let userId = 0;
@@ -60,7 +59,7 @@ export default function HomeScreen() {
       const allUsers: UserInfo[] = await res.json();
       const foundUser = allUsers.find((p) => p.id === userId);
 
-      if (!active) return;
+
       if (!foundUser) {
         Alert.alert("Couldn't fetch user data");
         router.replace("/");
@@ -76,7 +75,7 @@ export default function HomeScreen() {
       const data: Product[] = await res.json();
       const filteredData = data.filter((p) => Number(p.rating) >= 4);
 
-      if (!active) return;
+
       setFilterdProducts(filteredData);
       setLoading(false);
     };
@@ -84,20 +83,17 @@ export default function HomeScreen() {
     fetchUserData();
     fetchProducts();
 
-    return () => {
-      active = false;
-    };
   }, []);
 
   useEffect(() => {
     const userId = user?.id;
     if (!userId) return;
 
-    let active = true;
+
 
     const loadNotifications = async () => {
       const stored = await getStoredNotifications(userId);
-      if (!active) return;
+
 
       setNotifications(stored.notifications);
       setHasUnread(stored.hasUnread);
@@ -122,7 +118,7 @@ export default function HomeScreen() {
         }
       }
 
-      if (active && anyNew) {
+      if (anyNew) {
         setNotifications(currentList);
         setHasUnread(true);
       }
@@ -130,7 +126,7 @@ export default function HomeScreen() {
 
     const requestPermissions = async () => {
       const { status } = await Notifications.requestPermissionsAsync();
-      if (status !== "granted" && active) {
+      if (status !== "granted") {
         Alert.alert("Permission for notifications was denied!");
       }
     };
@@ -151,14 +147,14 @@ export default function HomeScreen() {
         };
 
         const updated = await saveNotificationToHistory(userId, newNotif);
-        if (!active) return;
+
         setNotifications(updated);
         setHasUnread(true);
       },
     );
 
     return () => {
-      active = false;
+
       subscription.remove();
     };
   }, [user?.id]);

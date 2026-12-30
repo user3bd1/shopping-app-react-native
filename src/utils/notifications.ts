@@ -53,10 +53,6 @@ export async function markNotificationsAsRead(userId: number): Promise<void> {
   await AsyncStorage.setItem(unreadKey, "false");
 }
 
-export async function clearUserNotifications(userId: number): Promise<void> {
-  const { storageKey, unreadKey } = getStorageKeys(userId);
-  await AsyncStorage.multiRemove([storageKey, unreadKey]);
-}
 
 export async function triggerLocalNotification(
   userId: number,
