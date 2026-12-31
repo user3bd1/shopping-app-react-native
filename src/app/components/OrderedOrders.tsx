@@ -1,3 +1,4 @@
+import { useTheme } from "@/context/ThemeContext";
 import { OrderdOrders, ProductItem, UserInfo } from "@/types/types";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -8,19 +9,16 @@ import {
     Alert,
     FlatList,
     Image,
-    Platform,
     Pressable,
     StyleSheet,
     Text,
     View,
 } from "react-native";
-import { useTheme } from "@/context/ThemeContext";
 
 export default function OrderedHistoryScreen() {
     const { isDark } = useTheme();
     const [user, setUser] = useState<UserInfo>();
     const [orderedItems, setOrderedItems] = useState<OrderdOrders[]>();
-    const [selectedPrinter, setSelectedPrinter] = useState<Print.Printer | undefined>();
 
     useEffect(() => {
         const getCurrentUser = async () => {
@@ -151,15 +149,7 @@ export default function OrderedHistoryScreen() {
 
         await Print.printAsync({
             html,
-            printerUrl: selectedPrinter?.url,
         });
-    };
-
-
-
-    const selectPrinter = async () => {
-        const printer = await Print.selectPrinterAsync();
-        setSelectedPrinter(printer);
     };
 
     const totalSpent =
@@ -329,16 +319,6 @@ export default function OrderedHistoryScreen() {
                                         Print bon
                                     </Text>
                                 </Pressable>
-
-                                {Platform.OS === "ios" && (
-                                    <Pressable onPress={selectPrinter}>
-                                        <Text style={[styles.printLink, isDark && styles.printLinkDark]}>
-                                            {selectedPrinter
-                                                ? `Printer: ${selectedPrinter.name}`
-                                                : "Select printer"}
-                                        </Text>
-                                    </Pressable>
-                                )}
                             </View>
                         </View>
                     );

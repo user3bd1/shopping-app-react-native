@@ -330,11 +330,11 @@ export default function RegisterScreen() {
                     {
                       borderColor:
                         password.length > 0 &&
-                        (password.length < 12 ||
-                          !/[a-z]/.test(password) ||
-                          !/[A-Z]/.test(password) ||
-                          !/\d/.test(password) ||
-                          !isFilledpassword)
+                          (password.length < 12 ||
+                            !/[a-z]/.test(password) ||
+                            !/[A-Z]/.test(password) ||
+                            !/\d/.test(password) ||
+                            isFilledpassword)
                           ? "red"
                           : isDark
                             ? "#2C2C30"
